@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLS DONATE Image Converter</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0e0e12;
+  --bg-card: #16161d;
+  --bg-card-alt: #1c1c26;
+  --border: #2a2a3a;
+  --border-accent: #3d3d55;
+  --text: #e2e2ef;
+  --text-dim: #8888a4;
+  --accent: #f7c948;
+  --accent-glow: rgba(247, 201, 72, 0.15);
+  --accent2: #48c9f7;
+  --danger: #f74848;
+  --success: #48f78a;
+  --radius: 10px;
+  --font: 'Chakra Petch', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  overflow-x: hidden;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(247,201,72,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 90%, rgba(72,201,247,0.03) 0%, transparent 60%);
+}
+
+.app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+header h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+header p {
+  color: var(--text-dim);
+  font-size: 0.88rem;
+  margin-top: 4px;
+  letter-spacing: 0.5px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 20px;
+  flex: 1;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.card-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--accent);
+  margin-bottom: 16px;
+}
+
+/* ─── Media Panel ─── */
+.media-panel { display: flex; flex-direction: column; }
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.btn {
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 1px solid var(--border-accent);
+  border-radius: 6px;
+  background: var(--bg-card-alt);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); background: var(--accent-glow); }
+.btn.primary { border-color: var(--accent); color: var(--accent); }
+.btn.primary:hover { background: var(--accent); color: var(--bg); }
+.btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+.drop-zone {
+  flex: 1;
+  min-height: 260px;
+  border: 2px dashed var(--border-accent);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s, background 0.2s;
+  cursor: pointer;
+}
+.drop-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+.drop-zone.has-image { cursor: default; border-style: solid; border-color: var(--border); }
+
+.drop-zone .placeholder {
+  text-align: center;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+.drop-zone .placeholder .icon { font-size: 2.4rem; margin-bottom: 8px; }
+.drop-zone .placeholder p { font-size: 0.85rem; }
+.drop-zone .placeholder .kbd {
+  display: inline-block;
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  margin-top: 6px;
+}
+
+.preview-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+  display: block;
+}
+
+.frame-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.frame-nav .info {
+  flex: 1;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  font-family: var(--mono);
+}
+.frame-btn {
+  font-family: var(--font);
+  font-size: 0.75rem;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-card-alt);
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.frame-btn:hover:not(:disabled) { border-color: var(--accent2); color: var(--accent2); }
+.frame-btn:disabled { opacity: 0.3; cursor: default; }
+
+/* ─── Options Panel ─── */
+.options-panel { display: flex; flex-direction: column; gap: 16px; }
+
+.opt-group { display: flex; flex-direction: column; gap: 6px; }
+.opt-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.slider-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+.slider-row .val {
+  width: 36px;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.pixel-count {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border);
+}
+.pixel-count.over { color: var(--danger); border-color: var(--danger); }
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.check-row input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+.check-row span { font-size: 0.84rem; }
+
+.inline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inline-row label { font-size: 0.78rem; color: var(--text-dim); white-space: nowrap; }
+.num-input, .text-input {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-card-alt);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.num-input:focus, .text-input:focus { border-color: var(--accent); }
+.num-input { width: 56px; text-align: center; }
+.text-input { flex: 1; }
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
+
+.tip {
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+  padding: 10px 12px;
+  background: var(--bg-card-alt);
+  border-radius: 6px;
+  border-left: 3px solid var(--accent);
+}
+
+/* ─── Status Bar ─── */
+.status-bar {
+  margin-top: 20px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  padding: 8px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.status-bar.success { color: var(--success); border-color: rgba(72,247,138,0.25); }
+.status-bar.error { color: var(--danger); border-color: rgba(247,72,72,0.25); }
+
+/* ─── Responsive ─── */
+@media (max-width: 780px) {
+  .layout { grid-template-columns: 1fr; }
+  header h1 { font-size: 1.35rem; }
+}
+
+/* Hidden file input */
+#fileInput { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>PLS DONATE Image Converter</h1>
+    <p>Convert images &amp; GIFs into colored ■ text for booth signs</p>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT: Media -->
+    <div class="card media-panel">
+      <div class="card-title">Media</div>
+      <div class="toolbar">
+        <button class="btn primary" id="pasteBtn">Paste Image</button>
+        <button class="btn" id="openBtn">Open Image / GIF</button>
+        <button class="btn danger" id="removeBtn">Remove</button>
+        <button class="btn primary" id="copyBtn">Copy Output</button>
+      </div>
+      <div class="drop-zone" id="dropZone">
+        <div class="placeholder" id="placeholder">
+          <div class="icon">🖼️</div>
+          <p>Drop an image or GIF here</p>
+          <p>or click to browse · <span class="kbd">Ctrl+V</span> to paste</p>
+        </div>
+        <img class="preview-img" id="previewImg" style="display:none" alt="Preview">
+      </div>
+      <div class="frame-nav">
+        <button class="frame-btn" id="prevFrame" disabled>◀ Prev</button>
+        <span class="info" id="mediaInfo">Static image</span>
+        <button class="frame-btn" id="nextFrame" disabled>Next ▶</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: Options -->
+    <div class="card options-panel">
+      <div class="card-title">Options</div>
+
+      <div class="opt-group">
+        <div class="opt-label">Width</div>
+        <div class="slider-row">
+          <input type="range" id="widthSlider" min="4" max="60" value="30">
+          <span class="val" id="widthVal">30</span>
+        </div>
+      </div>
+
+      <div class="opt-group">
+        <div class="opt-label">Height</div>
+        <div class="slider-row">
+          <input type="range" id="heightSlider" min="4" max="60" value="30">
+          <span class="val" id="heightVal">30</span>
+        </div>
+      </div>
+
+      <div class="pixel-count" id="pixelCount">Pixels: 900 / 1,700</div>
+
+      <label class="check-row"><input type="checkbox" id="lockRatio" checked><span>Lock aspect ratio</span></label>
+      <label class="check-row"><input type="checkbox" id="wrapFont" checked><span>Wrap in &lt;font face="Code" size="5"&gt;</span></label>
+      <label class="check-row"><input type="checkbox" id="lineBreaks"><span>Insert &lt;br&gt; between rows</span></label>
+      <label class="check-row"><input type="checkbox" id="gradient" checked><span>Smooth scaling (bilinear)</span></label>
+      <label class="check-row"><input type="checkbox" id="gifMode"><span>GIF mode: export multiple frames</span></label>
+
+      <div class="inline-row" id="gifFramesRow" style="opacity:0.35;pointer-events:none">
+        <label>Frames to export</label>
+        <input type="number" class="num-input" id="gifFrames" min="2" max="12" value="4">
+      </div>
+
+      <div class="inline-row" id="separatorRow" style="opacity:0.35;pointer-events:none">
+        <label>Frame separator</label>
+        <input type="text" class="text-input" id="frameSeparator" value="\n\n--FRAME--\n\n">
+      </div>
+
+      <hr class="divider">
+
+      <div class="tip">
+        Max 1,700 cells. GIF mode copies multiple booth-text frames at once.<br>
+        Tip: booth text limits are small — 8–16 wide is usually safer than 30.
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusBar">Paste an image or open one from disk.</div>
+</div>
+
+<input type="file" id="fileInput" accept="image/png,image/jpeg,image/bmp,image/webp,image/gif">
+
+<script>
+(() => {
+  const MAX_PIXELS = 1700, MAX_DIM = 60, MIN_DIM = 4, BLOCK = '■';
+  const DEFAULT_WRAP = '<font face="Code" size="5">{content}</font>';
+
+  // State
+  let originalImage = null;   // HTMLImageElement for static
+  let frames = [];             // array of ImageBitmap or canvas
+  let frameDurations = [];
+  let isAnimated = false;
+  let currentFrameIndex = 0;
+  let ratio = 1;
+
+  // DOM
+  const $ = id => document.getElementById(id);
+  const widthSlider = $('widthSlider'), heightSlider = $('heightSlider');
+  const widthVal = $('widthVal'), heightVal = $('heightVal');
+  const pixelCount = $('pixelCount');
+  const lockRatio = $('lockRatio'), wrapFont = $('wrapFont');
+  const lineBreaks = $('lineBreaks'), gradient = $('gradient');
+  const gifMode = $('gifMode'), gifFrames = $('gifFrames');
+  const frameSeparator = $('frameSeparator');
+  const dropZone = $('dropZone'), placeholder = $('placeholder');
+  const previewImg = $('previewImg');
+  const mediaInfo = $('mediaInfo');
+  const prevFrame = $('prevFrame'), nextFrame = $('nextFrame');
+  const statusBar = $('statusBar');
+  const fileInput = $('fileInput');
+
+  function setStatus(msg, type = '') {
+    statusBar.textContent = msg;
+    statusBar.className = 'status-bar' + (type ? ' ' + type : '');
+  }
+
+  function syncLabels() {
+    const w = +widthSlider.value, h = +heightSlider.value;
+    widthVal.textContent = w;
+    heightVal.textContent = h;
+    const total = w * h;
+    pixelCount.textContent = `Pixels: ${total.toLocaleString()} / ${MAX_PIXELS.toLocaleString()}`;
+    pixelCount.classList.toggle('over', total > MAX_PIXELS);
+  }
+
+  function enforcePixelLimit(changed) {
+    let w = clamp(+widthSlider.value), h = clamp(+heightSlider.value);
+    if (w * h > MAX_PIXELS) {
+      if (changed === 'width') {
+        h = clamp(Math.floor(MAX_PIXELS / Math.max(1, w)));
+        if (w * h > MAX_PIXELS) w = clamp(Math.floor(MAX_PIXELS / Math.max(1, h)));
+      } else {
+        w = clamp(Math.floor(MAX_PIXELS / Math.max(1, h)));
+        if (w * h > MAX_PIXELS) h = clamp(Math.floor(MAX_PIXELS / Math.max(1, w)));
+      }
+    }
+    widthSlider.value = w;
+    heightSlider.value = h;
+    syncLabels();
+  }
+
+  function clamp(v) { return Math.max(MIN_DIM, Math.min(MAX_DIM, Math.round(v))); }
+
+  widthSlider.addEventListener('input', () => {
+    if (lockRatio.checked && frames.length) {
+      const w = clamp(+widthSlider.value);
+      heightSlider.value = clamp(Math.round(w / ratio));
+    }
+    enforcePixelLimit('width');
+  });
+
+  heightSlider.addEventListener('input', () => {
+    if (lockRatio.checked && frames.length) {
+      const h = clamp(+heightSlider.value);
+      widthSlider.value = clamp(Math.round(h * ratio));
+    }
+    enforcePixelLimit('height');
+  });
+
+  gifMode.addEventListener('change', () => {
+    const on = gifMode.checked;
+    $('gifFramesRow').style.opacity = on ? '1' : '0.35';
+    $('gifFramesRow').style.pointerEvents = on ? 'auto' : 'none';
+    $('separatorRow').style.opacity = on ? '1' : '0.35';
+    $('separatorRow').style.pointerEvents = on ? 'auto' : 'none';
+    refreshMediaInfo();
+  });
+
+  // ─── Image Loading ───
+  async function loadImageFromFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      setStatus('Not a valid image file.', 'error');
+      return;
+    }
+    if (file.type === 'image/gif') {
+      await loadGif(file);
+    } else {
+      await loadStatic(file);
+    }
+  }
+
+  async function loadStatic(file) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      originalImage = img;
+      frames = [img];
+      frameDurations = [0];
+      isAnimated = false;
+      currentFrameIndex = 0;
+      ratio = Math.max(0.01, img.naturalWidth / Math.max(1, img.naturalHeight));
+
+      if (lockRatio.checked) {
+        const w = clamp(+widthSlider.value);
+        heightSlider.value = clamp(Math.round(w / ratio));
+      }
+      enforcePixelLimit('width');
+      refreshPreview();
+      setStatus(`Loaded image: ${img.naturalWidth}×${img.naturalHeight} — ${file.name}`, 'success');
+    };
+    img.onerror = () => setStatus('Failed to load image.', 'error');
+    img.src = url;
+  }
+
+  async function loadGif(file) {
+    // Parse GIF frames using canvas + OffscreenCanvas approach
+    // We'll use a library-free approach: render to canvas via img for static,
+    // but for animated GIF frame extraction we need a different strategy.
+    // Strategy: use the SuperGif-like approach with ArrayBuffer parsing.
+
+    setStatus('Parsing GIF frames…');
+    try {
+      const buf = await file.arrayBuffer();
+      const gifFrames_ = parseGifFrames(new Uint8Array(buf));
+
+      if (gifFrames_.length <= 1) {
+        // Treat as static
+        await loadStatic(file);
+        return;
+      }
+
+      frames = gifFrames_.map(f => f.canvas);
+      frameDurations = gifFrames_.map(f => f.delay);
+      isAnimated = true;
+      currentFrameIndex = 0;
+      originalImage = frames[0];
+      ratio = Math.max(0.01, frames[0].width / Math.max(1, frames[0].height));
+
+      if (lockRatio.checked) {
+        const w = clamp(+widthSlider.value);
+        heightSlider.value = clamp(Math.round(w / ratio));
+      }
+      enforcePixelLimit('width');
+      refreshPreview();
+      setStatus(`Loaded GIF (${frames.length} frames): ${frames[0].width}×${frames[0].height} — ${file.name}`, 'success');
+    } catch (e) {
+      console.error(e);
+      // Fallback: load as static
+      await loadStatic(file);
+    }
+  }
+
+  // ─── Minimal GIF Frame Parser ───
+  function parseGifFrames(data) {
+    // A minimal GIF89a parser that extracts frames as canvases
+    const result = [];
+    if (data[0] !== 0x47 || data[1] !== 0x49 || data[2] !== 0x46) throw new Error('Not a GIF');
+
+    const width = data[6] | (data[7] << 8);
+    const height = data[8] | (data[9] << 8);
+    const gctFlag = (data[10] >> 7) & 1;
+    const gctSize = gctFlag ? 3 * (1 << ((data[10] & 7) + 1)) : 0;
+
+    let gct = null;
+    if (gctFlag) {
+      gct = [];
+      for (let i = 0; i < gctSize; i += 3) {
+        gct.push([data[13 + i], data[13 + i + 1], data[13 + i + 2]]);
+      }
+    }
+
+    // Composite canvas (accumulates frames for disposal method handling)
+    const compositeCanvas = document.createElement('canvas');
+    compositeCanvas.width = width;
+    compositeCanvas.height = height;
+    const compositeCtx = compositeCanvas.getContext('2d');
+
+    let pos = 13 + gctSize;
+    let delay = 100;
+    let disposalMethod = 0;
+    let transparentIndex = -1;
+
+    while (pos < data.length) {
+      const blockType = data[pos++];
+
+      if (blockType === 0x21) { // Extension
+        const label = data[pos++];
+        if (label === 0xF9) { // Graphics Control Extension
+          pos++; // block size (always 4)
+          const packed = data[pos++];
+          disposalMethod = (packed >> 2) & 7;
+          const hasTransparent = packed & 1;
+          delay = (data[pos] | (data[pos + 1] << 8)) * 10;
+          pos += 2;
+          transparentIndex = hasTransparent ? data[pos++] : (pos++, -1);
+          pos++; // terminator
+        } else {
+          // Skip sub-blocks
+          while (pos < data.length) {
+            const sz = data[pos++];
+            if (sz === 0) break;
+            pos += sz;
+          }
+        }
+      } else if (blockType === 0x2C) { // Image Descriptor
+        const fx = data[pos] | (data[pos + 1] << 8); pos += 2;
+        const fy = data[pos] | (data[pos + 1] << 8); pos += 2;
+        const fw = data[pos] | (data[pos + 1] << 8); pos += 2;
+        const fh = data[pos] | (data[pos + 1] << 8); pos += 2;
+        const packed = data[pos++];
+        const lctFlag = (packed >> 7) & 1;
+        const interlaced = (packed >> 6) & 1;
+        const lctSize = lctFlag ? 3 * (1 << ((packed & 7) + 1)) : 0;
+
+        let ct = gct;
+        if (lctFlag) {
+          ct = [];
+          for (let i = 0; i < lctSize; i += 3) {
+            ct.push([data[pos + i], data[pos + i + 1], data[pos + i + 2]]);
+          }
+          pos += lctSize;
+        }
+
+        // LZW decode
+        const minCodeSize = data[pos++];
+        let lzwData = [];
+        while (pos < data.length) {
+          const sz = data[pos++];
+          if (sz === 0) break;
+          for (let i = 0; i < sz; i++) lzwData.push(data[pos++]);
+        }
+
+        const pixels = lzwDecode(minCodeSize, lzwData, fw * fh);
+
+        // Save previous state for disposal
+        let prevImageData = null;
+        if (disposalMethod === 3) {
+          prevImageData = compositeCtx.getImageData(0, 0, width, height);
+        }
+
+        // Handle disposal BEFORE drawing (disposal 2 = restore to bg)
+        // Actually disposal applies AFTER the frame is shown, so we apply it for next frame
+        // For rendering: draw current frame onto composite
+
+        const frameCanvas = document.createElement('canvas');
+        frameCanvas.width = fw;
+        frameCanvas.height = fh;
+        const frameCtx = frameCanvas.getContext('2d');
+        const imgData = frameCtx.createImageData(fw, fh);
+
+        // De-interlace if needed
+        let rowMap = null;
+        if (interlaced) {
+          rowMap = new Array(fh);
+          let outRow = 0;
+          for (let pass = 0; pass < 4; pass++) {
+            const starts = [0, 4, 2, 1];
+            const steps = [8, 8, 4, 2];
+            for (let y = starts[pass]; y < fh; y += steps[pass]) {
+              rowMap[outRow++] = y;
+            }
+          }
+        }
+
+        for (let i = 0; i < pixels.length && i < fw * fh; i++) {
+          const ci = pixels[i];
+          const srcRow = Math.floor(i / fw);
+          const srcCol = i % fw;
+          const destRow = rowMap ? rowMap[srcRow] : srcRow;
+          const destIdx = (destRow * fw + srcCol) * 4;
+
+          if (ci === transparentIndex) {
+            imgData.data[destIdx + 3] = 0;
+          } else if (ct && ci < ct.length) {
+            imgData.data[destIdx] = ct[ci][0];
+            imgData.data[destIdx + 1] = ct[ci][1];
+            imgData.data[destIdx + 2] = ct[ci][2];
+            imgData.data[destIdx + 3] = 255;
+          }
+        }
+
+        frameCtx.putImageData(imgData, 0, 0);
+        compositeCtx.drawImage(frameCanvas, fx, fy);
+
+        // Snapshot composite
+        const snapCanvas = document.createElement('canvas');
+        snapCanvas.width = width;
+        snapCanvas.height = height;
+        snapCanvas.getContext('2d').drawImage(compositeCanvas, 0, 0);
+        result.push({ canvas: snapCanvas, delay: delay || 100 });
+
+        // Apply disposal
+        if (disposalMethod === 2) {
+          compositeCtx.clearRect(fx, fy, fw, fh);
+        } else if (disposalMethod === 3 && prevImageData) {
+          compositeCtx.putImageData(prevImageData, 0, 0);
+        }
+
+        transparentIndex = -1;
+        delay = 100;
+        disposalMethod = 0;
+      } else if (blockType === 0x3B) { // Trailer
+        break;
+      } else {
+        // Unknown — skip sub-blocks
+        while (pos < data.length) {
+          const sz = data[pos++];
+          if (sz === 0) break;
+          pos += sz;
+        }
+      }
+    }
+    return result;
+  }
+
+  function lzwDecode(minCodeSize, data, pixelCount) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+    const maxTableSize = 4096;
+
+    // Init table
+    let table = [];
+    for (let i = 0; i < clearCode; i++) table[i] = [i];
+    table[clearCode] = [];
+    table[eoiCode] = [];
+
+    let bitBuf = 0, bitCount = 0, bytePos = 0;
+    function readCode() {
+      while (bitCount < codeSize) {
+        if (bytePos >= data.length) return -1;
+        bitBuf |= data[bytePos++] << bitCount;
+        bitCount += 8;
+      }
+      const code = bitBuf & ((1 << codeSize) - 1);
+      bitBuf >>= codeSize;
+      bitCount -= codeSize;
+      return code;
+    }
+
+    const output = [];
+    let prevEntry = null;
+
+    while (output.length < pixelCount) {
+      const code = readCode();
+      if (code === -1 || code === eoiCode) break;
+      if (code === clearCode) {
+        codeSize = minCodeSize + 1;
+        nextCode = eoiCode + 1;
+        table = [];
+        for (let i = 0; i < clearCode; i++) table[i] = [i];
+        table[clearCode] = [];
+        table[eoiCode] = [];
+        prevEntry = null;
+        continue;
+      }
+
+      let entry;
+      if (code < nextCode && table[code]) {
+        entry = table[code];
+      } else if (code === nextCode && prevEntry) {
+        entry = [...prevEntry, prevEntry[0]];
+      } else {
+        // Error recovery
+        break;
+      }
+
+      for (let i = 0; i < entry.length && output.length < pixelCount; i++) output.push(entry[i]);
+
+      if (prevEntry && nextCode < maxTableSize) {
+        table[nextCode++] = [...prevEntry, entry[0]];
+        if (nextCode >= (1 << codeSize) && codeSize < 12) codeSize++;
+      }
+
+      prevEntry = entry;
+    }
+    return output;
+  }
+
+  // ─── Preview ───
+  function refreshPreview() {
+    if (!frames.length) {
+      previewImg.style.display = 'none';
+      placeholder.style.display = '';
+      dropZone.classList.remove('has-image');
+      mediaInfo.textContent = 'No media loaded';
+      prevFrame.disabled = true;
+      nextFrame.disabled = true;
+      return;
+    }
+
+    placeholder.style.display = 'none';
+    previewImg.style.display = 'block';
+    dropZone.classList.add('has-image');
+
+    const frame = frames[currentFrameIndex];
+    if (frame instanceof HTMLCanvasElement) {
+      previewImg.src = frame.toDataURL();
+    } else if (frame instanceof HTMLImageElement) {
+      previewImg.src = frame.src;
+    }
+
+    refreshMediaInfo();
+    prevFrame.disabled = frames.length <= 1;
+    nextFrame.disabled = frames.length <= 1;
+  }
+
+  function refreshMediaInfo() {
+    if (!frames.length) { mediaInfo.textContent = 'No media loaded'; return; }
+    if (isAnimated) {
+      mediaInfo.textContent = `GIF frame ${currentFrameIndex + 1}/${frames.length} · GIF mode ${gifMode.checked ? 'ON' : 'OFF'}`;
+    } else {
+      mediaInfo.textContent = 'Static image';
+    }
+  }
+
+  // ─── Frame Navigation ───
+  prevFrame.addEventListener('click', () => {
+    if (frames.length <= 1) return;
+    currentFrameIndex = (currentFrameIndex - 1 + frames.length) % frames.length;
+    refreshPreview();
+  });
+  nextFrame.addEventListener('click', () => {
+    if (frames.length <= 1) return;
+    currentFrameIndex = (currentFrameIndex + 1) % frames.length;
+    refreshPreview();
+  });
+
+  // ─── Rendering ───
+  function renderFrame(source) {
+    const w = +widthSlider.value, h = +heightSlider.value;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = gradient.checked;
+    ctx.imageSmoothingQuality = 'medium';
+    ctx.drawImage(source, 0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, w, h).data;
+
+    const rows = [];
+    for (let y = 0; y < h; y++) {
+      let parts = [];
+      for (let x = 0; x < w; x++) {
+        const idx = (y * w + x) * 4;
+        const r = imgData[idx], g = imgData[idx+1], b = imgData[idx+2], a = imgData[idx+3];
+        if (a === 0) {
+          parts.push(BLOCK);
+        } else {
+          const hex = '#' + ((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);
+          parts.push(`<font color="${hex}">${BLOCK}</font>`);
+        }
+      }
+      let row = parts.join('');
+      if (lineBreaks.checked && y < h - 1) row += '<br>';
+      rows.push(row);
+    }
+
+    const content = rows.join('\n');
+    return wrapFont.checked ? DEFAULT_WRAP.replace('{content}', content) : content;
+  }
+
+  function pickGifFrameIndices() {
+    if (!isAnimated || !gifMode.checked) return [currentFrameIndex];
+    const requested = Math.max(2, Math.min(12, +gifFrames.value));
+    const total = frames.length;
+    if (total <= requested) return [...Array(total).keys()];
+    const indices = new Set();
+    for (let i = 0; i < requested; i++) {
+      indices.add(Math.round(i * (total - 1) / (requested - 1)));
+    }
+    return [...indices].sort((a,b) => a - b);
+  }
+
+  function buildOutput() {
+    if (!frames.length) throw new Error('No image loaded.');
+    const indices = pickGifFrameIndices();
+    const texts = indices.map(i => renderFrame(frames[i]));
+    if (texts.length === 1) return texts[0];
+    const sep = frameSeparator.value.replace(/\\n/g, '\n');
+    return texts.join(sep);
+  }
+
+  // ─── Actions ───
+  $('copyBtn').addEventListener('click', async () => {
+    if (!frames.length) { setStatus('No image loaded.', 'error'); return; }
+    try {
+      const output = buildOutput();
+      await navigator.clipboard.writeText(output);
+      const frameNote = isAnimated && gifMode.checked ? ` (${pickGifFrameIndices().length} frames)` : '';
+      setStatus(`Copied to clipboard${frameNote}. Length: ${output.length.toLocaleString()} chars`, 'success');
+    } catch (e) {
+      // Fallback
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = buildOutput();
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setStatus('Copied to clipboard (fallback).', 'success');
+      } catch (e2) {
+        setStatus('Failed to copy: ' + e2.message, 'error');
+      }
+    }
+  });
+
+  $('pasteBtn').addEventListener('click', async () => {
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        for (const type of item.types) {
+          if (type.startsWith('image/')) {
+            const blob = await item.getType(type);
+            const file = new File([blob], 'pasted.png', { type });
+            await loadImageFromFile(file);
+            return;
+          }
+        }
+      }
+      setStatus('No image found in clipboard.', 'error');
+    } catch (e) {
+      setStatus('Clipboard access denied or no image. Try Ctrl+V.', 'error');
+    }
+  });
+
+  document.addEventListener('paste', async (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) { await loadImageFromFile(file); return; }
+      }
+    }
+  });
+
+  $('openBtn').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    if (fileInput.files.length) await loadImageFromFile(fileInput.files[0]);
+    fileInput.value = '';
+  });
+
+  $('removeBtn').addEventListener('click', () => {
+    originalImage = null;
+    frames = [];
+    frameDurations = [];
+    isAnimated = false;
+    currentFrameIndex = 0;
+    refreshPreview();
+    setStatus('Image removed.');
+  });
+
+  // ─── Drag & Drop ───
+  dropZone.addEventListener('click', (e) => {
+    if (!frames.length) fileInput.click();
+  });
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) await loadImageFromFile(file);
+  });
+
+  // Init
+  enforcePixelLimit('width');
+})();
+</script>
+</body>
+</html>
